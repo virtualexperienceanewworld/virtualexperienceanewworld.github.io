@@ -12,7 +12,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as cloneSkinned } from 'three/addons/utils/SkeletonUtils.js';
 import { CSMShadowNode } from 'three/addons/csm/CSMShadowNode.js';
 
-const showErr=m=>{const el=document.getElementById('err');el.style.display='block';el.textContent='Error: '+m;};
+const showErr=m=>{const el=document.getElementById('err');el.style.display='block';el.textContent='Something went wrong: '+m+' Reloading the page usually fixes it.';};
 window.addEventListener('error',e=>showErr(e.message));
 window.addEventListener('unhandledrejection',e=>showErr((e.reason&&e.reason.message)||String(e.reason)));
 

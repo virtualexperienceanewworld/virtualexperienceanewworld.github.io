@@ -4,6 +4,15 @@
 <meta charset="utf-8">
 <title>Hale Moku</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="An evening in Waipiʻo Valley, Hawaiʻi Island: a realistic island to explore in your browser. Walk the black-sand beach, the river and the rainforest, dive the reef, gather, cook and build, and watch the island live around you.">
+<meta name="theme-color" content="#0b0f16">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Hale Moku">
+<meta property="og:description" content="An evening in Waipiʻo Valley, Hawaiʻi Island: a realistic island to explore in your browser.">
+<meta property="og:image" content="assets/social.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b0f16'/%3E%3Ccircle cx='32' cy='30' r='12' fill='%23f3b560'/%3E%3Cpath d='M6 42c8-6 14-6 20 0s12 6 20 0 12-5 12-5v27H6z' fill='%231e6f86'/%3E%3C/svg%3E">
 <style>
   /* Fonts: Pacifico for titles, Quicksand for everything else. Both are bundled in vendor/fonts (SIL Open Font License). */
   @font-face{font-family:'Pacifico';font-style:normal;font-weight:400;font-display:swap;src:url(vendor/fonts/pacifico-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
@@ -73,6 +82,8 @@
   .keys{display:grid;grid-template-columns:auto 1fr;gap:8px 18px;font-size:14px;margin-top:12px}
   .keys b{font-weight:600;letter-spacing:.05em;color:#e8c48a;white-space:nowrap}
   p.c{font-size:14px;line-height:1.6;opacity:.9}
+button.m.loading{opacity:.6;cursor:progress}
+.credits{text-align:left}.credits a{color:#f3d9a6}ul.cc{margin:0 0 10px;padding-left:18px;font-size:13px;line-height:1.55;opacity:.9}ul.cc span{opacity:.65}
   #book{position:fixed;inset:0;z-index:40;display:none;align-items:center;justify-content:center;background:rgba(10,8,5,.45)}
   #book.on{display:flex}
   #bookpage{width:min(460px,calc(100vw - 40px));max-height:calc(100vh - 60px);overflow:auto;padding:28px 34px;border-radius:4px;
@@ -187,9 +198,34 @@
 
   <div class="panel" id="p-credits">
     <h2>Credits</h2>
-    <div class="box"><p class="c">The skies, ground, deck, bark, boulders, plants and props are real-world scans from Poly Haven (CC0). Your character and its movements are by Quaternius (CC0). The goat ("Goat" by GerardoA400), hen ("Chicken" by MAXDESIGN-3D) and rooster ("Chicken walk" by LostBoyz2078) are from Sketchfab under CC BY 4.0. Everything else, every sound included, is generated in code when the page loads.</p>
-    <p class="c">Rendered with Three.js using WebGPU, or WebGL 2 where WebGPU is not available. Sound made with the Web Audio API.</p>
-    <p class="c">Nothing here needs doing. Sit down when you are ready.</p></div>
+    <div class="box credits">
+      <p class="c">Models used under <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0</a>, from Sketchfab. Each was simplified, compressed and in some cases recoloured; animals' leg and neck motion is added in code.</p>
+      <ul class="cc">
+        <li><a href="https://sketchfab.com/3d-models/human-3d-model-scanned-with-iphone-x-73e467dfc8a04914bb314a9410077858" target="_blank" rel="noopener">Human 3D model scanned with iPhone X</a> by in3D_io <span>(your character)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/acacia-tree-bb14c2bb679b4d0bb1c578a27e2ddabf" target="_blank" rel="noopener">Acacia tree</a> by evolveduk <span>(koa)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/coconut-palm-26e787f2ff2e4c0fb004c3b0210805a3" target="_blank" rel="noopener">Coconut Palm</a> by evolveduk <span>(coconut palm crowns)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/chinese-banyan-ficus-microcarpa-2a0dbcdf8f5d48f5ad79987c7a8170ce" target="_blank" rel="noopener">Chinese Banyan (Ficus Microcarpa)</a> by Valery.Li <span>(banyan)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/free-livistona-chinensis-fan-palm-f59bab2a81244b869e1ca5aefd4ad94a" target="_blank" rel="noopener">Livistona Chinensis - Fan Palm</a> by AllQuad <span>(loulu crown)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/realistic-hd-bottlebrush-laevis-120-17859f7b38784420bdefe734533b0263" target="_blank" rel="noopener">Realistic HD Bottlebrush laevis</a> by PlantCatalog <span>(young ʻōhiʻa)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/goat-5d7431517b634f4e9e8c0f3729cd9c59" target="_blank" rel="noopener">Goat</a> by GerardoA400 <span>(goats)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/chicken-4ab19d3a675343959815ae770f8b178e" target="_blank" rel="noopener">Chicken</a> by MAXDESIGN-3D <span>(hen)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/chicken-walk-4f17286860b84c90b8e0671003a896a8" target="_blank" rel="noopener">Chicken walk</a> by LostBoyz2078 <span>(rooster, moa)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/deer-144b33ab9e3345cb92b41bf297a38b7d" target="_blank" rel="noopener">Deer</a> by chemchamroeun1988 <span>(kia, axis deer)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/wild-boar-0a4b91157dac470a9551755bcad9b5b3" target="_blank" rel="noopener">Wild Boar</a> by emptypen2477 <span>(puaʻa, recoloured)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/bat-28af38de4d2c401d809148c7f63a73f9" target="_blank" rel="noopener">Bat</a> by matisosanimation <span>(ʻōpeʻapeʻa)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/animated-flying-fluttering-butterfly-loop-80f8d9a6dadc411e89ca366cb0cfb0d9" target="_blank" rel="noopener">Animated Flying Fluttering Butterfly Loop</a> by LasquetiSpice <span>(Kamehameha butterfly, tinted)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/chameleon-c91b9fad77fc4af998da3ea252037fad" target="_blank" rel="noopener">Chameleon</a> by nikohard <span>(Jackson&#x27;s chameleon, recoloured)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/common-barn-owl-19c989a6681145bc999c332699eb852e" target="_blank" rel="noopener">Common Barn Owl</a> by cmp_innovation_studio <span>(pueo, tinted)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/red-tailed-hawk-in-flight-4abcab5af9044a939fb5a55bff9e5000" target="_blank" rel="noopener">Red-tailed Hawk - in Flight</a> by OSU.Multimedia <span>(ʻio)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/canada-goose-50f4ace96846465f85f2e9a9f5c84453" target="_blank" rel="noopener">Canada Goose</a> by cmp_innovation_studio <span>(nēnē)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/ferret-a5c717c20b08461aa1d9ce462f3e019e" target="_blank" rel="noopener">Ferret</a> by sdpm <span>(mongoose, tinted)</span></li>
+        <li><a href="https://sketchfab.com/3d-models/animated-hovering-flying-hummingbird-loop-102884713a2742ce829e368d2a790c45" target="_blank" rel="noopener">Animated Hovering Flying Hummingbird Loop</a> by LasquetiSpice <span>(ʻiʻiwi and ʻapapane, recoloured)</span></li>
+      </ul>
+      <p class="c">Animations, and the fallback character, from Quaternius's Universal Animation Library 1 and 2 and Universal Base Characters (<a href="https://quaternius.com" target="_blank" rel="noopener">quaternius.com</a>, CC0). Skies, ground materials, rocks, plants, trees and props are scans from <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0). The island's shape is USGS 3DEP elevation (public domain).</p>
+      <p class="c">Recorded sound from <a href="https://freesound.org" target="_blank" rel="noopener">Freesound</a> (CC0): <a href="https://freesound.org/people/klangfabrik/sounds/428087/" target="_blank" rel="noopener">wave loop 2.wav</a> by klangfabrik, <a href="https://freesound.org/people/BonnyOrbit/sounds/442475/" target="_blank" rel="noopener">Big waterfall in forest.wav</a> by BonnyOrbit, <a href="https://freesound.org/people/Auxide_Audio/sounds/588179/" target="_blank" rel="noopener">Mountain River 001.wav</a> by Auxide_Audio, <a href="https://freesound.org/people/nyoz/sounds/614203/" target="_blank" rel="noopener">Tropical Rain - moderate</a> by nyoz, <a href="https://freesound.org/people/profdrums/sounds/148872/" target="_blank" rel="noopener">Tropical_Dawn_3.wav</a> by profdrums, <a href="https://freesound.org/people/JLTA5/sounds/615489/" target="_blank" rel="noopener">Coqui Eleuterodactilus Portorricensis - Masterize.wav</a> by JLTA5, <a href="https://freesound.org/people/felix.blume/sounds/711106/" target="_blank" rel="noopener">Wind on bushes with muffled gust of wind, twig branch, close to desert ground</a> by felix.blume, <a href="https://freesound.org/people/editor_adp/sounds/162116/" target="_blank" rel="noopener">Water Dripping (Large Echo)</a> by editor_adp. Every other sound is made in code.</p>
+      <p class="c">Techniques after Daniel Holden's Motion-Matching (MIT), Craig Reynolds's steering behaviours as gathered in Yuka (MIT), Sucker Punch's Ghost of Tsushima wind (GDC 2021) and Valve's water flow (SIGGRAPH 2010). Built on Three.js (MIT) with WebGPU or WebGL 2, Rapier physics (Apache 2.0), and the Pacifico and Quicksand fonts (SIL Open Font License).</p>
+      <p class="c">Nothing here needs doing. Sit down when you are ready.</p>
+    </div>
     <button class="m" data-go="p-main">Back</button>
   </div>
 </div>
@@ -197,6 +233,25 @@
 <div id="reel"><div class="cap"><div class="rz"></div><div class="re"></div><div class="rl"></div></div><div class="rd"></div></div>
 <div id="fade"></div><input type="file" id="f-import" accept=".json,application/json" style="display:none">
 <div id="err"></div>
+<noscript><div style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:24px;text-align:center;background:#0b0f16;z-index:99">Hale Moku needs JavaScript turned on.</div></noscript>
+<script>
+/* before anything loads: can this browser draw the island, and is there a keyboard and mouse to play with? */
+(function(){var gl=null;try{gl=document.createElement('canvas').getContext('webgl2');}catch(e){}
+  var sub=document.querySelector('#p-main .sub');
+  if(!navigator.gpu&&!gl){var b=document.getElementById('b-begin');if(b)b.style.display='none';
+    if(sub)sub.innerHTML='This browser cannot draw the island (it needs WebGPU or WebGL 2).<br>Try a current Chrome, Edge, Firefox or Safari on a computer, with hardware acceleration turned on.';return;}
+  if(matchMedia('(pointer:coarse)').matches&&!matchMedia('(any-pointer:fine)').matches&&sub){var n=document.createElement('div');n.className='sub';n.style.cssText='font-size:13px;opacity:.75;margin-top:-6px';
+    n.textContent='Hale Moku is played with a keyboard and mouse. On a phone or tablet you can watch, but not walk.';sub.after(n);}})();
+/* loading: about 40–50 MB of models, textures and code on a first visit (the browser keeps them for the next). The Begin button
+   counts the files in and says Begin once the island and your character are ready; it never waits more than 90 s. */
+(function(){var b=document.getElementById('b-begin');if(!b||b.style.display==='none')return;var n=0,EXP=105,t0=Date.now(),done=false;
+  try{new PerformanceObserver(function(l){n+=l.getEntries().length;}).observe({type:'resource',buffered:true});}catch(e){}
+  function ready(){var H=window.__hm;return done||!!(H&&H.hero&&H.hero.ready&&(!H.PHYS||H.PHYS.ready))||Date.now()-t0>90000;}
+  b.classList.add('loading');b.setAttribute('aria-busy','true');
+  b.addEventListener('click',function(e){if(!ready()){e.stopImmediatePropagation();e.preventDefault();}},true);   // too early: the island is still arriving
+  (function tick(){if(ready()){done=true;b.classList.remove('loading');b.removeAttribute('aria-busy');if(/^Loading/.test(b.textContent))b.textContent='Begin';return;}
+    b.textContent='Loading the island\u2026 '+Math.min(99,Math.round(100*n/EXP))+'%';setTimeout(tick,200);})();})();
+</script>
 
 <script type="module">
 /* The game's code lives in src/, one file per system (see src/README.md). They are read in this order and run as ONE module,
@@ -210,7 +265,7 @@ try{
   window.__where=n=>{let m=map[0];for(const e of map)if(e[0]<=n)m=e;return m[1]+':'+(n-m[0]+1);};
   const url=URL.createObjectURL(new Blob([code+'\n//# sourceURL=hale-moku.js'],{type:'text/javascript'}));
   await import(url);
-}catch(e){console.error('Hale Moku did not start:',e);const s=document.querySelector('#p-main .sub');if(s)s.textContent='The island could not load ('+(e.message||e)+'). Serve the folder over http, then reload.';}
+}catch(e){console.error('Hale Moku did not start:',e);const s=document.querySelector('#p-main .sub');if(s)s.textContent='The island could not load ('+(e.message||e)+'). Check your connection and reload the page. If it keeps happening, try another browser.';}
 </script>
 <!-- Player chat. Stays hidden until chat-config.js is filled in. -->
 <script src="vendor/supabase/supabase.js"></script>
