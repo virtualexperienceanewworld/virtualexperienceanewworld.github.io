@@ -49,3 +49,8 @@
 #chat.play.typing{background:rgba(10,16,26,.72)}
 
 @media (max-height:520px){#chat .c-list{height:110px}#chat.play .c-list{height:84px}}
+#chat .c-act{display:none;margin-left:6px;white-space:nowrap}
+#chat .c-msg:hover .c-act,#chat .c-msg:focus-within .c-act{display:inline}
+#chat .c-act button{padding:0 5px;font-size:10.5px;margin-left:3px;opacity:.75;background:transparent}
+#chat .c-act button:hover,#chat .c-act button:focus-visible{opacity:1}
+#chat .c-msg.reported span{opacity:.55;font-style:italic}

@@ -126,7 +126,7 @@ const FAUNA=(()=>{
     const px=new THREE.Mesh(geo.box,proxyMat);const sz=sp.len||(sp.skinned==='kao'?1:.45);px.scale.set(sz*.6,Math.max(.12,sz*.6),sz);px.position.y=sz*.3;a.g.add(px);
     a.g.userData.item={label:()=>a.dead?sp.n+', dead':sp.n,get verb(){return a.dead?'butcher it':sp.food&&selKind()==='spear'?'click to strike':'';},
       e(){if(!a.dead)return;physForget(a.g);a.phys=a.rested=false;give(sp.food[0],Math.max(1,Math.round(sp.food[1]*(a.size||1))));note('hunt');SFX.chop&&SFX.chop();a.dead=false;a.gone=nowS()+600;a.g.visible=false;if(a.young)loseYoung(a);},
-      use(k){if(k!=='spear'||!sp.food||a.dead)return false;handAnim=1;const sneak=keys.ShiftLeft||keys.ShiftRight;
+      use(k){if(k!=='spear'||!sp.food||a.dead)return false;handAnim=1;const sneak=CREEP();
         if(Math.random()<(sneak?.75:.45)){a.dead=true;a.state='dead';a.dieT=0;a.dieSide=Math.random()<.5?1:-1;if(a.acts.die){const d=a.acts.die;d.setLoop(THREE.LoopOnce,1);d.clampWhenFinished=true;d.timeScale=.7;play(a,'die',.15);}SFX.thud&&SFX.thud(.6);note('hunt');
           // a real body: it topples over sideways and tumbles down the slope, then lies where it stops
           const fx=a.p.x-player.x,fz=a.p.z-player.z,fl=Math.hypot(fx,fz)||1;
@@ -275,7 +275,7 @@ const FAUNA=(()=>{
     if(a.mixer&&a.acts.walk){const role=a.state==='run'||a.state==='trot'?(a.acts.trot&&spd<sp.speed[1]*.55?'trot':a.state==='trot'?'walk':'run'):a.state==='walk'?'walk':a.state==='graze'?'graze':a.state==='alert'&&a.acts.alert?'alert':'idle';play(a,role);
       if(role==='walk'||role==='run'||role==='trot'){const v=clipSpeed(a,role)||(role==='walk'?sp.speed[0]:role==='trot'?sp.speed[1]*.45:sp.speed[1]);a.cur.timeScale=clamp(spd/(v*(a.size||1)),.3,2.5);} // feet keep pace with the ground
       else a.cur.timeScale=role==='idle'?1-(a.rest||0)*.75:1;}};
-  function tick(dt,t){const sneak=keys.ShiftLeft||keys.ShiftRight,nt=night();
+  function tick(dt,t){const sneak=CREEP(),nt=night();
     for(const G of groups){const L=G.members[0];if(L&&Math.hypot(L.p.x-camera.position.x,L.p.z-camera.position.z)<150){planGroup(G,dt);if(state==='play')breedTick(G);}}
     for(const a of list){const sp=a.sp;
       if(a.gone){if(nowS()<a.gone)continue;a.gone=0;a.p.set(a.home.x,a.home.y,a.home.z);a.g.visible=true;a.g.rotation.set(0,a.yaw,0);a.state='idle';if(a.acts.die){a.acts.die.stop();a.cur=null;play(a,'idle',0);}}
@@ -305,8 +305,9 @@ const FAUNA=(()=>{
       if(GROUND.includes(sp.zone)){const nn=tnorm(a.p.x,a.p.z),ty=new V3(nn.x,1,nn.z).normalize();a.tilt=(a.tilt||new V3(0,1,0)).lerp(ty,Math.min(1,dt*4));
         a.g.quaternion.premultiply(new THREE.Quaternion().setFromUnitVectors(new V3(0,1,0),a.tilt));                // standing on the slope, not plumb on it
         a.lie=lerp(a.lie||0,a.state==='idle'?(a.rest||0):0,Math.min(1,dt*1.5));if(a.lie>.01)a.g.position.y-=a.lie*(sp.len||.5)*.12*(a.size||1);} // settling down to rest and sleep
+      if(a.bones&&!a.pk)a.pk=poseKeeper(a.g);if(a.pk)a.pk.restore();                                             // the leg swing below goes on a clean pose, never on last frame's
       if(a.mixer){const far=Math.hypot(a.p.x-camera.position.x,a.p.z-camera.position.z)>35;a.mixAcc=(a.mixAcc||0)+dt;   // far off, a skeleton moves every third frame
-        if(!far||(a.mixI=((a.mixI||0)+1)%3)===0){a.mixer.update(a.mixAcc);a.mixAcc=0;}}
+        if(!far||(a.mixI=((a.mixI||0)+1)%3)===0){if(a.pk)a.pk.restore();a.mixer.update(a.mixAcc);a.mixAcc=0;if(a.pk)a.pk.save();}}
       if(a.legs){const uA=a.speed>.05?Math.min(.7,.25+a.speed*.12):0;a.legs.uA.value=lerp(a.legs.uA.value,uA,Math.min(1,dt*6));      // legs swing so a foot on the ground moves back exactly as fast as the body moves on
         a.legPh=(a.legPh||0)+a.speed*dt*Math.PI/(2*Math.max(.12,a.legs.uA.value)*(a.hipH||.2));a.legs.uW.value=a.legPh;
         a.legs.uG.value=lerp(a.legs.uG.value,a.state==='graze'||(a.state==='idle'&&Math.sin(time*.4+(a.phase||0)*7)>.35)?1:0,Math.min(1,dt*2.2));}   // head down to the grass, up to look round

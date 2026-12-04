@@ -33,9 +33,10 @@ function heroMotion(dt,swim){
   const env=(t,T)=>t>0?Math.sin(Math.PI*(1-t/T)):0;
   const eS=env(MOT.stopT,.6),eA=env(MOT.startT,.5),eP=env(MOT.pivT,.45);MOT.stopT=Math.max(0,MOT.stopT-dt);MOT.startT=Math.max(0,MOT.startT-dt);MOT.pivT=Math.max(0,MOT.pivT-dt);
   const turnW=(b,axis,a)=>{if(b&&Math.abs(a)>1e-4)boneTurnWorld(b,_mo.q.setFromAxisAngle(axis,a));};
-  // the trunk: lean forward setting off, back stopping; twist and dip into a pivot (+ about his right is forward)
-  const lean=.2*eA-.22*eS+.06*eP,twist=.38*eP*MOT.pivDir;
-  if(lean)turnW(B.hip,R,lean*.6),IK.spine.forEach(b=>turnW(b,R,lean*.4/IK.spine.length));
+  // the trunk: lean forward setting off, back stopping; twist and dip into a pivot. A turn about his right axis tips a bone that
+  // points up (spine, neck) BACK and swings one that hangs down (an arm) FORWARD, so the trunk takes -lean (lean: + forward)
+  const jogW=onFoot?smooth(2,3.2,spd):0,lean=.2*eA-.22*eS+.06*eP-.15*jogW,twist=.38*eP*MOT.pivDir;   // jogging: about 9° more upright than the clip (which leans 20°; a real jogger leans 5-12°)
+  if(lean)turnW(B.hip,R,-lean*.6),IK.spine.forEach(b=>turnW(b,R,-lean*.4/IK.spine.length));
   if(twist)IK.spine.forEach(b=>turnW(b,UP,twist/IK.spine.length)),turnW(B.hip,F,-.1*eP*MOT.pivDir);
   if(eS>.01){turnW(B.sL,R,.45*eS);turnW(B.sR,R,.45*eS);turnW(B.head,R,-.12*eS);}                 // arms swing on as the feet stop; the head stays level
   // standing a while: a few things people do
@@ -45,15 +46,15 @@ function heroMotion(dt,swim){
   if(MOT.v){MOT.vT+=dt;const k=Math.sin(Math.PI*clamp(MOT.vT/MOT.vDur,0,1))*(still?1:0),p=MOT.vT/MOT.vDur;
     if(MOT.v==='look'){const a=Math.sin(p*Math.PI*2)*.75*k;turnW(B.neck,UP,a*.4);turnW(B.head,UP,a*.6);}
     else if(MOT.v==='roll'){const a=Math.sin(p*Math.PI*2);turnW(B.sL,F,.18*k*a);turnW(B.sR,F,-.18*k*a);turnW(B.sL,R,-.12*k);turnW(B.sR,R,-.12*k);turnW(B.chest,R,-.06*k);}
-    else if(MOT.v==='down'){turnW(B.neck,R,.35*k);turnW(B.head,R,.2*k);}
+    else if(MOT.v==='down'){turnW(B.neck,R,-.35*k);turnW(B.head,R,-.2*k);}   // chin down, to the feet
     else if(MOT.v==='shift'){turnW(B.hip,F,.07*k);turnW(B.chest,F,-.05*k);}
     if(MOT.vT>=MOT.vDur||!still){if(MOT.v==='fold'&&hero.shot==='Idle_FoldArms_Loop')hero.shotT=0;MOT.v=null;MOT.idleT=0;MOT.nextV=6+Math.random()*9;}}
   // out of breath
   const tired=onFoot?clamp(1-STAM.v/STAM.max*2.4,0,1):0;MOT.tired=lerp(MOT.tired||0,tired,1-Math.exp(-dt*1.5));
-  if(MOT.tired>.02){const br=Math.sin(performance.now()/1000*3.4)*.05*MOT.tired;turnW(B.chest,R,br);turnW(B.neck,R,.18*MOT.tired);}
+  if(MOT.tired>.02){const br=Math.sin(performance.now()/1000*3.4)*.05*MOT.tired;turnW(B.chest,R,br);turnW(B.neck,R,-.18*MOT.tired);}   // the head hangs
   // carrying something long or heavy: both hands at chest height, leaning back under it
   const k=held?null:selKind(),heavy=onFoot&&HEAVY(k)&&thirdView();MOT.carry=lerp(MOT.carry,heavy?1:0,1-Math.exp(-dt*7));
-  if(MOT.carry>.01){const base=hero.root.position,c=MOT.carry;IK.spine.forEach(b=>turnW(b,R,-.07*c/IK.spine.length));
+  if(MOT.carry>.01){const base=hero.root.position,c=MOT.carry;IK.spine.forEach(b=>turnW(b,R,.07*c/IK.spine.length));   // leaning back under the load
     const hy=base.y+1.06,Tr=new THREE.Vector3(base.x+fx*.32-fz*.2,hy,base.z+fz*.32+fx*.2),Tl=new THREE.Vector3(base.x+fx*.32+fz*.2,hy,base.z+fz*.32-fx*.2);
     armTo(B.sR,B.eR,B.hR,Tr,c);armTo(B.sL,B.eL,B.hL,Tl,c);
     if(handG.parent===hero.socket){if(MOT.hs0==null)MOT.hs0=handG.scale.x;handG.position.set(-.2*c,-.04,.05);handG.rotation.set(0,0,0);handG.scale.setScalar(lerp(MOT.hs0,1,c));}}   // a load is shown at its full size

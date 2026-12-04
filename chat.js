@@ -23,6 +23,8 @@
   var channel = null;
   var seen = new Set();     // message ids already on screen
   var loadToken = 0;        // guards against a slow room load finishing after a switch
+  var muted = new Set();    // players whose messages you have chosen not to see (kept in this browser only)
+  try { JSON.parse(localStorage.getItem('hm_chat_muted') || '[]').forEach(function (u) { muted.add(u); }); } catch (e) {}
 
   /* ───────── tiny DOM helper ───────── */
   function h(tag, props, kids) {
@@ -67,6 +69,7 @@
   var renameForm = h('div', { class: 'c-form' }, [
     h('div', { class: 'c-row' }, [renameIn, h('button', { type: 'button', text: 'Save', onclick: rename })])
   ]);
+  var unmuteBtn = h('button', { type: 'button', class: 'c-unmute', onclick: function () { muted.clear(); saveMuted(); switchRoom(roomId, true); } });
   var listEl = h('div', { class: 'c-list', role: 'log', 'aria-live': 'polite' });
   var errEl = h('div', { class: 'c-err', role: 'alert' });
   var msgIn = h('input', { type: 'text', maxlength: String(MAX_LEN), placeholder: 'Press Enter to chat', 'aria-label': 'Message', autocomplete: 'off' });
@@ -79,7 +82,7 @@
       h('div', { class: 'c-row' }, [roomSel,
         h('button', { type: 'button', text: '+ Private room', onclick: function () { toggle(roomForm, renameForm); } })]),
       roomForm,
-      h('div', { class: 'c-tools' }, [codeWrap, leaveBtn])
+      h('div', { class: 'c-tools' }, [codeWrap, leaveBtn, unmuteBtn])
     ]),
     listEl,
     errEl,
@@ -89,6 +92,7 @@
   root.appendChild(joinView); root.appendChild(roomView);
   document.body.appendChild(root);
   root.classList.add('on');
+  saveMuted();
 
   function toggle(form, other) { other.classList.remove('on'); form.classList.toggle('on'); var i = form.querySelector('input'); if (form.classList.contains('on') && i) i.focus(); }
 
@@ -111,17 +115,42 @@
     return 'Something went wrong. Please try again.';
   }
   function sys(text) { listEl.appendChild(h('div', { class: 'c-sys', text: text })); listEl.scrollTop = listEl.scrollHeight; }
+  function saveMuted() {
+    store('hm_chat_muted', JSON.stringify(Array.from(muted)));
+    unmuteBtn.textContent = 'Unmute all (' + muted.size + ')'; unmuteBtn.style.display = muted.size ? '' : 'none';
+  }
+  function mute(m) {
+    muted.add(m.user_id); saveMuted();
+    Array.prototype.slice.call(listEl.querySelectorAll('.c-msg')).forEach(function (n) { if (n.getAttribute('data-uid') === m.user_id) n.remove(); });
+    sys('You won\u2019t see messages from ' + m.author_name + ' any more.');
+  }
+  function report(m, row) {
+    if (!confirm('Report this message from ' + m.author_name + '?\n\n\u201c' + m.body + '\u201d\n\nA message reported by several players is hidden.')) return;
+    db.from('message_reports').insert({ message_id: m.id }).then(function (r) {
+      if (r.error && !/duplicate|unique/i.test(r.error.message || '')) { showErr(explain(r.error)); return; }
+      row.classList.add('reported'); row.querySelector('span').textContent = 'Reported. Thank you.';
+      var a = row.querySelector('.c-act'); if (a) a.remove();
+    });
+  }
   function addMsg(m) {
     if (seen.has(m.id) || m.room_id !== roomId) return;
     seen.add(m.id);
+    if (m.hidden && !(me && m.user_id === me.id)) return;
+    if (muted.has(m.user_id)) return;
     var stick = listEl.scrollHeight - listEl.scrollTop - listEl.clientHeight < 40;
     var t = new Date(m.created_at);
     // textContent everywhere: player text is never treated as HTML.
-    listEl.appendChild(h('div', { class: 'c-msg' + (me && m.user_id === me.id ? ' me' : '') }, [
+    var mine = me && m.user_id === me.id;
+    var row = h('div', { class: 'c-msg' + (mine ? ' me' : ''), 'data-uid': m.user_id }, [
       h('b', { text: m.author_name }),
       h('span', { text: m.body }),
       h('time', { datetime: m.created_at, text: isNaN(t) ? '' : t.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) })
+    ]);
+    if (!mine && m.user_id) row.appendChild(h('span', { class: 'c-act' }, [
+      h('button', { type: 'button', text: 'Mute', title: 'Stop seeing messages from ' + m.author_name, onclick: function () { mute(m); } }),
+      h('button', { type: 'button', text: 'Report', title: 'Report this message', onclick: function () { report(m, row); } })
     ]));
+    listEl.appendChild(row);
     while (listEl.children.length > MAX_SHOWN) listEl.removeChild(listEl.firstChild);
     if (stick) listEl.scrollTop = listEl.scrollHeight;
   }
@@ -186,7 +215,7 @@
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'messages', filter: 'room_id=eq.' + id },
         function (p) { if (loading) early.push(p.new); else addMsg(p.new); })
       .subscribe();
-    db.from('messages').select('id,room_id,user_id,author_name,body,created_at').eq('room_id', id)
+    db.from('messages').select('id,room_id,user_id,author_name,body,created_at,hidden').eq('room_id', id)
       .order('created_at', { ascending: false }).limit(HISTORY).then(function (r) {
         if (token !== loadToken) return;
         loading = false;
@@ -229,7 +258,7 @@
     if (!body || sending || !me) { if (!body) msgIn.blur(); return; }
     sending = true;
     db.from('messages').insert({ room_id: roomId, body: body.slice(0, MAX_LEN) })
-      .select('id,room_id,user_id,author_name,body,created_at').single().then(function (r) {
+      .select('id,room_id,user_id,author_name,body,created_at,hidden').single().then(function (r) {
         sending = false;
         if (r.error) { showErr(explain(r.error)); return; }
         msgIn.value = ''; addMsg(r.data); listEl.scrollTop = listEl.scrollHeight;

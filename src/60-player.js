@@ -3,6 +3,7 @@ const player={x:START.x,z:START.z,y:0,yaw:START.yaw,pitch:0,mode:'walk',baseYaw:
 player.y=groundAt(player.x,player.z);
 let held=null,looked=null,state='title',locked=false,mouseDown=false,useAnim=0,rippleI=0;
 const keys={};
+const RUNK=()=>!!(keys.ShiftLeft||keys.ShiftRight),CREEP=()=>!!keys.KeyC&&player.mode==="walk"&&!player.uw;   // Shift jogs, C (held, on land) creeps crouched
 const $=id=>document.getElementById(id);
 const hud=$('hud'),dot=$('dot'),label=$('label'),hint=$('hint'),toastEl=$('toast'),menu=$('menu'),mask=$('mask');
 const zoneState={cur:null,next:null,t:0,shown:false};

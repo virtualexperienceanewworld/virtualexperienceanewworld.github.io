@@ -75,7 +75,7 @@ function updateAnimalModels(dt){
   for(const o of [...chickens,goat]){const M=o.model;if(!M||!o.g.visible)continue;
     const moved=o.walk-M.pw,moving=Math.abs(moved)>1e-5;M.pw=o.walk;const sp=Math.abs(moved)/Math.max(dt,1e-3);
     if(M.spec===ANIMALS.hen)M.act.timeScale=moving?clamp(sp/.9,.6,1.8):(o.act==='peck'?1:0); // its clip is a walk with pecks
-    M.mixer.update(dt);
+    (M.pk||(M.pk=poseKeeper(o.g))).restore();M.mixer.update(dt);M.pk.save();   // the leg swing and grazing below are laid on a clean pose each frame
     if(M.spec!==ANIMALS.hen&&moving){ // swing the legs about the animal's sideways axis, whatever the rig's own bone axes are
       o.g.updateMatrixWorld(true);_aax.set(1,0,0).applyQuaternion(o.g.getWorldQuaternion(_aq1));
       const ph=o.walk*M.spec.stride,amp=M.spec.amp*(o.run?1.3:1);

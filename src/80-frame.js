@@ -44,7 +44,7 @@ function update(dt){
     if(player.mode==='walk'&&playing&&!RAG.on){
       const f=(keys.KeyW||keys.ArrowUp?1:0)-(keys.KeyS||keys.ArrowDown?1:0),s=(keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.ArrowLeft?1:0);
       const h=heightAt(player.x,player.z),fw=freshAt(player.x,player.z),deep=Math.max(0,(fw!=null?fw:0)-h);
-      let sp=(keys.ShiftLeft||keys.ShiftRight?1.35:3)*speedMul()*clamp(1-(deep-.5)/.9,.18,1);
+      let sp=(deep>1.05?(RUNK()?3.3:2.6):CREEP()?1.0:RUNK()?3.3:1.6)*speedMul()*clamp(1-(deep-.5)/.9,.18,1);   // a person walks at about 1.5 m/s and jogs at about 3; hold Shift to jog, C to creep
       const wy=fw!=null?fw:water.position.y;player.climb=false;
       if(!player.uw&&!DIVE.black&&deep>1.7&&!player.air&&player.trans>=1&&keys.KeyC){player.uw=true;player.y=wy-2.15;(player.vel||(player.vel=new THREE.Vector3())).set(0,-.8,0);DIVE.start();SFX.splash(.5);}
       if(player.uw)moving=swimUnder(f,s,dt,wy);
@@ -81,7 +81,7 @@ function update(dt){
         if(!DIVE.toldReef){DIVE.toldReef=true;toast('Past the reef the current is too strong.',3);}}}
       }
       if(!player.air)player.stride+=moving*dt;
-      if(player.stride>.78){player.stride=0;const sf=floorY(player.x,player.z,player.y)!=null?'wood':TUBE.inside(player.x,player.z,player.y)?'rock':surfaceAt(player.x,player.z);SFX.step(sf,keys.ShiftLeft?.45:.8);FOOT.step();
+      if(player.stride>.78){player.stride=0;const sf=floorY(player.x,player.z,player.y)!=null?'wood':TUBE.inside(player.x,player.z,player.y)?'rock':surfaceAt(player.x,player.z);SFX.step(sf,CREEP()?.35:RUNK()?1:.7);FOOT.step();
         if(sf==='water'&&U.uBio.value>.1)U.uRipples.value[rippleI++%8].set(player.x,player.z,time);}
       player.pitch=thirdView()?clamp(player.pitch,-1.05,.85):clamp(player.pitch,-1.5,1.5);
     }else if(player.mode==='sit'){let d=player.yaw-player.baseYaw;d=clamp(Math.atan2(Math.sin(d),Math.cos(d)),-1.9,1.9);player.yaw=player.baseYaw+d;player.pitch=clamp(player.pitch,-1,1.2);}
