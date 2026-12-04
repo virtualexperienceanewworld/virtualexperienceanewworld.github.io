@@ -39,6 +39,12 @@ Auto moves between ten levels, from High (ambient occlusion, 4096-pixel shadows,
 
 Very old or very weak graphics chips may still fall below 30 FPS at the lowest level.
 
+**Download size:** the game downloads about 39 MB before the title screen (it was 47 MB), and about 4 MB more in the first
+half-minute of play (it was 9 MB). Text files (code, Three.js, the physics engine) are compressed by the host. Models are stored
+gzipped and unpacked by the browser, skies and ground materials are AVIF, and the ambient sound is Opus. Textures on small or
+far-seen models are sized to how big they appear on screen: 1024 px for the boulders, 512 px for the goat, hen, chameleon and
+mongoose. The deer's animation data is compressed like every other model's (2.3 MB to 0.4 MB).
+
 ## Controls
 
 | Key | Action |
@@ -111,9 +117,10 @@ Real recordings play under the island's sound, each a seamless loop cut from a C
 | `chat.js`, `chat.css` | The chat panel |
 | `chat-config.js` | Chat connection details (empty until set up) |
 | `supabase/migrations/` | Database setup for the chat |
-| `assets/sky/` | Photographed skies: 8192×2048 upper-hemisphere JPEGs and `skies.json` (sun direction, brightness, time-of-day range) |
-| `assets/tex/` | Scanned 2K materials: `<name>_albedo.jpg` and `<name>_nr.jpg` (normal X/Y + roughness) |
-| `assets/models/` | Scanned models as compressed GLB |
+| `assets/sky/` | Photographed skies: 8192×2048 upper-hemisphere AVIFs (JPEGs kept for browsers without AVIF) and `skies.json` (sun direction, brightness, time-of-day range) |
+| `assets/tex/` | Scanned 2K materials: `<name>_albedo` and `<name>_nr` (normal X/Y + roughness), as AVIF (4:4:4) with JPEG fallbacks |
+| `assets/models/` | Scanned models as meshopt-compressed GLB, stored gzipped (`.glb.gz`) and unpacked in the browser |
+| `assets/audio/` | Recorded ambience as Opus/WebM at 64 kbit/s, with the Ogg Vorbis originals as fallbacks |
 | `vendor/three/` | Bundled copy of Three.js 0.186.1, WebGPU build (MIT licence, see `vendor/three/LICENSE`) |
 | `vendor/rapier/` | Rapier 0.19.3 physics engine, WebAssembly embedded (Apache-2.0) |
 | `vendor/supabase/` | Bundled copy of supabase-js 2.119.0 (MIT licence) |
@@ -132,6 +139,12 @@ Real recordings play under the island's sound, each a seamless loop cut from a C
     - **Climbing:** gentle slopes you walk. Steeper ones slow you down. Past about 43° you climb hand over hand while holding W, using the **Strength** bar. If it runs out, or you let go on very steep ground, you slide back down. Strength returns when you stand on easier ground.
   - **Wailele, the waterfall pool:** Hiʻilawe pours over the lip and falls white about 450 m down a sheer amphitheatre of dark basalt, moss and ferns into a pool you can swim in. Spray bursts where it lands, foam spreads and rings ripple across the pool, and mist rolls downstream on the wind. With the sun behind you, look for a rainbow in the mist. From there a river winds east to the sea, and its current carries you downstream. On its way the river runs over and around rocks, piling up against them and trailing white water behind; where it reaches the sea its silty fresh water fans out through the surf. Close to the falls you hear the crash of water on water, not just the roar.
   - **Ke Ana, the lava tube:** hidden behind Hiʻilawe. Swim to the foot of the falls and step up behind the falling water into a lava tube that runs about 160 m into the mountain (inspired by Nāhuku on Kīlauea): round walls of lumpy, glazed black rock, a flat floor with puddles, ferns at the mouth, roots hanging from the roof, water dripping. The daylight fades as you go in and your eyes adjust over a few seconds; deeper in, a lantern helps. Inside, everything echoes, drops plink into the puddles and the falls go muffled behind you. It is a natural tube: nothing is buried here.
+  - **Contact shadows:** where things meet the ground, the ground darkens: a soft patch under each foot (fading as the foot lifts),
+    under you, the animals and anything lying on the ground, and around the base of trunks and stones near you. The sun's shadow
+    maps are too coarse for the last few centimetres, and ambient occlusion only runs on High, so these work at every quality level
+    in a single draw. Feet, footprints and these patches sit on the ground exactly as it is drawn (between the terrain's points the
+    drawn ground can sit a few centimetres off its true height), so feet never sink into it; on Low the nearest terrain now has a
+    point every 2.5 m instead of 5 m.
   - **Footprints:** the ground remembers where you walked. Each print is a decal laid on the slope at your foot and drawn as light on the ground already there: the wall facing the sun is lit, the far wall falls into shadow, so a print reads on black sand as well as pale. Deep in sand and riverbank mud, fainter on forest dirt, lighter still on grass, none on bare rock or the lānai deck. Step out of the sea or the river and your feet stay wet for about 25 s, leaving dark wet prints on any surface, rock included, that dry away. Prints fade over one to two minutes, faster in wind and rain, and the waves wash away those at the waterline in seconds. Animals leave their own: cloven hooves (puaʻa, kia, kao), three toes (nēnē, moa) and small paws (manakuke).
   - **The map notebook (M):** twelve blank pages and no map of the island: nothing draws itself and nothing marks where you are. You draw what you remember, freehand, with what you have found and carry, and each one marks the paper its own way. **Nānahu** (charcoal), taken from a fire ring once the fire has burned down, is grainy and catches on the paper's tooth. **Kukui ink**, soot from a kukui nut held burning over a shell, is a fine dark line that thins when you draw fast. **ʻAlaea**, red earth from slumped valley walls, is a dry, bristly stroke. **ʻŌlena**, the turmeric root of the wet forest, is a pale yellow wash with darker dried edges. **Pōpolo** berries from the open grass draw a translucent purple. Each piece lasts a length of line and drawing uses it up; turn the page with ← →, choose with 1–5, tear a page out if you want it gone. Kukui nuts, ʻōlena, pōpolo and ʻalaea grow a few at a time near you, each in its own kind of ground; they also dye wood like the other dyes. The drawings are saved with the island.
   - **Building with weight:** hold a material and press B. Build on the half-metre grid or, with T, place freely anywhere and turn by 15°; Shift + R tilts a piece (a sloping thatch for a lean-to, a brace). Posts, rails, beams, boards and logs can be cut shorter or longer with [ and ], from half to twice their usual length; a long one takes two pieces of wood. Every piece is a solid body to the physics, so what you drop lands on your floor. Anything placed without support, a post not set in the ground, a beam with nothing under its ends, falls when you let go of it, tumbles and lies where it lands, still a piece you can take apart (X) or build on; take away what holds something up and it comes down the same way. What holds what is the builder's support rule (a piece rests on the ground, a floor, or a piece it touches); the falling is Rapier's. Two driftwood logs lashed with a cord make a raft that floats on the river or the sea and that you can stand on. Riding a raft or a waʻa comes with getting around the island, later.

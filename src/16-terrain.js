@@ -1,7 +1,8 @@
 const TUBE_HOLE={};
 /* ───────────────────────── terrain: the whole island, streamed in tiles around the camera ─────────────────────────
    A quadtree of square tiles over the island (the root is 327.68 km across, the smallest tiles 80 m). Near the camera tiles are
-   small and fine (about 1.25 m between points at High), far away they are large and coarse, out to the far coast and both
+   small and fine (about 1.25 m between points at High, 2.5 m at Low: any coarser and the drawn ground sits up to 12 cm off
+   the true ground between points, hiding feet), far away they are large and coarse, out to the far coast and both
    volcanoes on the horizon. Every tile has the same number of points, so each one's even points are its parent's points: a tile
    eases its odd points onto its parent's surface as it nears the distance where the parent takes over (geomorphing), so detail
    never pops, and skirts hide any crack between neighbours. Tiles are built off the main thread by terrain workers that run the
@@ -56,7 +57,7 @@ const TERRAIN=(()=>{
     cameraPosition,cameraViewMatrix,normalWorldGeometry,diffuseColor,modelWorldMatrix,varyingProperty,uniform,output,select}=TSL;
   const EARTH_R=6371000,ROOT={x:-163840,z:-163840,s:327680};
   const uK=uniform(1.7),uMorph=uniform(1);
-  const conf=()=>{const g=activeGfx(),t=g.terrain||{high:{N:64,K:2.1,min:80},medium:{N:48,K:1.8,min:80},low:{N:32,K:1.5,min:160}}[g.name.toLowerCase().startsWith('high')?'high':g.name.toLowerCase().startsWith('low')?'low':'medium'];return t;};
+  const conf=()=>{const g=activeGfx(),t=g.terrain||{high:{N:64,K:2.1,min:80},medium:{N:48,K:1.8,min:80},low:{N:32,K:1.5,min:80}}[g.name.toLowerCase().startsWith('high')?'high':g.name.toLowerCase().startsWith('low')?'low':'medium'];return t;};
   /* ── workers ── */
   const wsrc=[`const clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),lerp=(a,b,t)=>a+(b-a)*t,smooth=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};`,h2.toString(),vnoise.toString(),fbm.toString(),makeGround.toString(),terrainLook.toString(),
   `function half(v){const f=new Float32Array(1),u=new Uint32Array(f.buffer);f[0]=v;const x=u[0],s=(x>>>16)&0x8000;let e=((x>>>23)&0xff)-127+15,m=x&0x7fffff;
@@ -202,7 +203,16 @@ const TERRAIN=(()=>{
     geo.setIndex(indexFor(N));geo.computeBoundingSphere();
     const mesh=new THREE.Mesh(geo,mat);mesh.position.set(t.x+t.s/2,0,t.z+t.s/2);mesh.matrixAutoUpdate=false;mesh.updateMatrix();
     mesh.receiveShadow=true;mesh.castShadow=t.s<=640;mesh.frustumCulled=t.s<=2560;mesh.visible=false;mesh.userData.tile=t;
-    t.mesh=mesh;t.state=2;t.hmin=m.hmin;t.hmax=m.hmax;group.add(mesh);pickDirty=true;}
+    t.mesh=mesh;t.n=N;t.state=2;t.hmin=m.hmin;t.hmax=m.hmax;group.add(mesh);pickDirty=true;}
+  // the height of the ground as drawn: the finest tile on screen here, split into triangles the way the GPU draws them. Between its
+  // points the drawn ground can sit a few centimetres off heightAt(); feet, footprints and contact shadows sit on what you see.
+  let lastT=null;
+  function surfaceAt(x,z){let t=lastT;const inT=s=>s&&s.mesh&&s.n&&x>=s.x&&x<s.x+s.s&&z>=s.z&&z<s.z+s.s;
+    if(!(inT(t)&&t.mesh.visible)){t=null;for(const s of shown)if(inT(s)&&(!t||s.s<t.s))t=s;lastT=t;}
+    const h0=heightAt(x,z);if(!t||t.s>MIN*4)return h0;const n=t.n,sp=t.s/n,P=t.mesh.geometry.attributes.position.array;let fx=(x-t.x)/sp,fz=(z-t.z)/sp;
+    const i=Math.min(n-1,Math.floor(fx)),j=Math.min(n-1,Math.floor(fz));fx-=i;fz-=j;const h=(a,b)=>P[((j+b)*(n+1)+i+a)*3+1];
+    const y=fx+fz<=1?h(0,0)+(h(1,0)-h(0,0))*fx+(h(0,1)-h(0,0))*fz:h(1,1)+(h(0,1)-h(1,1))*(1-fx)+(h(1,0)-h(1,1))*(1-fz);
+    return Math.abs(y-h0)<.2?y:h0;}                                                       // only fine tiles: a coarse one still streaming in is no guide
   let pickDirty=true,picks=0;const lastPick=new THREE.Vector3(1e9,0,0);
   function drop(t){if(t.mesh){group.remove(t.mesh);t.mesh.geometry.dispose();t.mesh=null;}t.state=0;pickDirty=true;}
   let frameT=0,shown=[],lastCam=new THREE.Vector3(1e9,0,0),pending=0;
@@ -236,9 +246,10 @@ const TERRAIN=(()=>{
     if(picks%60===0){let n=0;for(const t of tiles.values())if(frameT-t.used>600&&t.s<ROOT.s){drop(t);tiles.delete(t.key);n++;}}
     pump();
   }
-  return{update,job,mat,group,get tiles(){return tiles;},get gen(){return gen;},get shown(){return shown;},stats(){let tris=0;for(const t of shown)tris+=t.mesh.geometry.index.count/3;return{tiles:shown.length,tris,queued:queue.length,busy:workers.reduce((a,w)=>a+w.busy,0),cached:tiles.size,nw:workers.length,pend:pend.size,jid,wb:workers.map(w=>w.busy)};},
+  return{update,job,mat,group,surfaceAt,get tiles(){return tiles;},get gen(){return gen;},get shown(){return shown;},stats(){let tris=0;for(const t of shown)tris+=t.mesh.geometry.index.count/3;return{tiles:shown.length,tris,queued:queue.length,busy:workers.reduce((a,w)=>a+w.busy,0),cached:tiles.size,nw:workers.length,pend:pend.size,jid,wb:workers.map(w=>w.busy)};},
     idle(){return queue.length===0&&workers.every(w=>w.busy===0);},flush(){gen++;for(const t of tiles.values())drop(t);tiles.clear();}};
 })();
+const groundSeen=(x,z)=>onDeck(x,z)?DECK_Y:TERRAIN.surfaceAt(x,z);                                   // the ground as drawn (see surfaceAt)
 // test hooks: terrain streaming state, a free camera, and the numeric checks of the real-island phase
 window.__terrain={camOverride:null,job:(m,p)=>TERRAIN.job(m,p),stats:()=>TERRAIN.stats(),idle:()=>TERRAIN.idle()&&SEA_TEX.ready,
   checks(){const f=v=>Math.round(v*10)/10,mk=lonLatToWorld(-155.4681,19.8207),ml=lonLatToWorld(-155.6082,19.4753);

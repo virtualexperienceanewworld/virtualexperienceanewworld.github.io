@@ -257,7 +257,7 @@ function sysDrop(){const k=selKind();if(!k)return;const fx=player.x-Math.sin(pla
    After the animation has posed the body, each leg is bent so its foot meets the ground under it (two-bone IK: the knee bends by the
    law of cosines, then the hip turns the leg to the target), the pelvis drops to the lower foot so the higher one can bend, and each
    foot tilts to the slope it stands on. While standing still the upper body also turns a little toward where the camera looks.
-   Ground comes from groundAt (the terrain's heightAt, or the deck). Faded out in the air, swimming and when not walking. */
+   Ground comes from groundSeen (the terrain as drawn, or the deck), so the feet plant on the ground you see. Faded out in the air, swimming and when not walking. */
 const IK={w:0,drop:0,legs:null,footH:null,look:0};
 const _ik={a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),t:new THREE.Vector3(),u:new THREE.Vector3(),v:new THREE.Vector3(),ax:new THREE.Vector3(),
   q:new THREE.Quaternion(),q2:new THREE.Quaternion(),q3:new THREE.Quaternion(),up:new THREE.Vector3(0,1,0)};
@@ -271,7 +271,7 @@ function heroIK(dt,swim){
   hero.root.updateMatrixWorld(true);
   if(IK.footH==null){if(!(hero.cur==='Idle_Loop'||hero.cur==='LOCO'&&(hero.idleW||0)>.95))return;IK.footH=Math.min(...IK.legs.map(l=>l.c.getWorldPosition(_ik.c).y-hero.root.position.y));} // ankle height above the sole, measured standing
   if(IK.w<.01){IK.drop=0;return;}
-  const base=hero.root.position.y,offs=IK.legs.map(l=>{l.c.getWorldPosition(_ik.c);const g=TUBE.floorAt(_ik.c.x,_ik.c.z,base)??groundAt(_ik.c.x,_ik.c.z);l.g=g;l.n=tnorm(_ik.c.x,_ik.c.z);return clamp(g-base,-.6,.5);});
+  const base=hero.root.position.y,offs=IK.legs.map(l=>{l.c.getWorldPosition(_ik.c);const g=TUBE.floorAt(_ik.c.x,_ik.c.z,base)??groundSeen(_ik.c.x,_ik.c.z);l.g=g;l.n=tnorm(_ik.c.x,_ik.c.z);return clamp(g-base,-.6,.5);});
   const drop=Math.min(0,...offs);IK.drop=lerp(IK.drop,drop*IK.w,1-Math.exp(-dt*14));
   // standing, people lock the weight-bearing knee and soften the other; the library's idle stands in an athletic half-crouch
   // (knees 15-27°), so the pelvis rises about 2 cm and the IK straightens the legs to the ground (to about 5-12°)

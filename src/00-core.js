@@ -78,7 +78,8 @@ function godRays(col,N){const {Fn,Loop,uv,vec2,vec3,float,dot,max,min,fract,sin,
     o.addAssign(vec3(l).mul(w));w.mulAssign(.9);});
   return o.mul(GR.col).mul(GR.k.mul(GR.gain).div(N));})();}
 let giNodes=null;
-function buildPost(g){
+let postAO=false;                                                                                                    // screen-space AO or bounced light is on: the contact shadows go lighter
+function buildPost(g){postAO=!!(g.ao||g.gi);
   // ambient occlusion has to read the depth buffer, which WebGPU cannot do from a multisampled one,
   // so with AO the scene renders without MSAA and is smoothed with FXAA after tone mapping instead
   const samples=g.ao||g.gi?0:g.aa,useFxaa=g.ao&&g.aa>0&&!g.gi;
@@ -128,7 +129,7 @@ const PRESETS={ // aa: MSAA samples (WebGPU allows 1 or 4); shadowEvery: redraw 
   medium:{scale:1,  shadow:2048,shadowEvery:2,aa:4,ao:false,bloom:true, grass:.7, lantern:false,rays:16},
   high:  {scale:1,  shadow:2048,shadowEvery:1,aa:4,ao:true, bloom:true, grass:1,  lantern:true,csm:true,rays:24}, // csm: three cascaded 2048 px shadow maps out to 140 m
   // laptops and integrated graphics: fewer, nearer trees and grass, coarser far terrain, a smaller shadow map redrawn less often
-  laptop:{scale:.6, shadow:1024,shadowEvery:4,aa:0,ao:false,bloom:false,grass:.15,lantern:false,terrain:{N:32,K:1.35,min:160}}
+  laptop:{scale:.6, shadow:1024,shadowEvery:4,aa:0,ao:false,bloom:false,grass:.15,lantern:false,terrain:{N:32,K:1.35,min:80}}
 };
 const AUTO_LEVELS=[ // best first; Auto starts at Medium
   {...PRESETS.high,name:'High'},

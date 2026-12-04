@@ -1,8 +1,11 @@
 Models in this folder
 
+Every model is stored gzipped (name.glb.gz); the game unpacks it in the browser (src/12-materials.js). gunzip a file
+to open it in a 3D tool. Below, "name.glb" means name.glb.gz.
+
 boulder.glb
   Poly Haven "boulder_01" (https://polyhaven.com/a/boulder_01), CC0 1.0 (public domain).
-  Simplified to 5,000 triangles, meshopt-compressed, WebP textures.
+  Simplified to 5,000 triangles, meshopt-compressed, WebP textures (1024 px).
 
 islander_scan.glb  (Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/)
   "Human 3D model scanned with iPhone X" by in3D_io  https://sketchfab.com/3d-models/human-3d-model-scanned-with-iphone-x-73e467dfc8a04914bb314a9410077858
@@ -23,7 +26,7 @@ goat.glb, hen.glb, rooster.glb  (Creative Commons Attribution 4.0, https://creat
   "Goat" by GerardoA400            https://sketchfab.com/3d-models/goat-5d7431517b634f4e9e8c0f3729cd9c59
   "Chicken" by MAXDESIGN-3D        https://sketchfab.com/3d-models/chicken-4ab19d3a675343959815ae770f8b178e
   "Chicken walk" by LostBoyz2078   https://sketchfab.com/3d-models/chicken-walk-4f17286860b84c90b8e0671003a896a8
-  Changes: textures resized to 1024 px WebP, geometry meshopt-compressed; scaled and turned in the game,
+  Changes: textures resized to WebP (1024 px; the goat's and hen's to 512 px), geometry meshopt-compressed; scaled and turned in the game,
   with leg and neck motion added in code.
 
 props/  (Poly Haven, CC0 1.0, https://polyhaven.com)
@@ -58,7 +61,7 @@ fauna/  (Creative Commons Attribution 4.0, https://creativecommons.org/licenses/
   goose.glb        "Canada Goose" by cmp_innovation_studio  https://sketchfab.com/3d-models/canada-goose-50f4ace96846465f85f2e9a9f5c84453  (used as the nēnē)
   ferret.glb       "Ferret" by sdpm  https://sketchfab.com/3d-models/ferret-a5c717c20b08461aa1d9ce462f3e019e  (used as the mongoose, tinted)
   hummer.glb       "Animated Hovering Flying Hummingbird Loop" by LasquetiSpice  https://sketchfab.com/3d-models/animated-hovering-flying-hummingbird-loop-102884713a2742ce829e368d2a790c45  (used as the ʻiʻiwi and ʻapapane, recoloured)
-  Changes: textures resized to 512-1024 px WebP, geometry meshopt-compressed and some simplified, unused animations removed,
+  Changes: textures resized to 512-1024 px WebP, geometry and animation meshopt-compressed and some simplified, unused animations removed,
   display bases cut away; recoloured or tinted in the game, and legs swung in code where the model has no rig.
 
 clutter/  (Poly Haven, CC0 1.0, https://polyhaven.com)

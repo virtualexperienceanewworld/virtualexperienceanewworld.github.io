@@ -3,8 +3,8 @@ RECIPES.push({h:'digstick',keep:1,t:'@seep',out:[['clay',1]],note:'clay',hits:2,
 function fixture(g,item,w,h,d){const px=new THREE.Mesh(geo.box,proxyMat);px.scale.set(w,h,d);px.position.y=h/2;g.add(px);g.userData.item=item;scene.add(g);interact.push(g);return g;}
 let springIx,barrelLook=null;
 { const g=new THREE.Group(),y=heightAt(SEEP.x,SEEP.z);g.position.set(SEEP.x,y,SEEP.z);
-  const mud=part(g,'disc',new THREE.MeshStandardMaterial({color:srgb(.16,.12,.08),roughness:.35,polygonOffset:true,polygonOffsetFactor:-4}),2.2,2.2,2.2,0,.06,0,-Math.PI/2);mud.castShadow=false;
-  const wat=part(g,'disc',new THREE.MeshStandardMaterial({color:srgb(.08,.2,.2),roughness:.04,polygonOffset:true,polygonOffsetFactor:-6}),.8,.8,.8,0,.08,0,-Math.PI/2);wat.castShadow=false;
+  const mud=part(g,'disc',new THREE.MeshStandardMaterial({color:srgb(.16,.12,.08),roughness:.35}),2.2,2.2,2.2,0,.06,0,-Math.PI/2);mud.castShadow=false;
+  const wat=part(g,'disc',new THREE.MeshStandardMaterial({color:srgb(.08,.2,.2),roughness:.04}),.8,.8,.8,0,.08,0,-Math.PI/2);wat.castShadow=false;
   for(let i=0;i<8;i++){const a=i*.8+.2;part(g,'sph',stoneM(),.16+R()*.1,.1+R()*.06,.15,Math.cos(a)*.95,.06,Math.sin(a)*.95,0,R()*3,0);}
   for(let i=0;i<9;i++){const a=R()*6.28,q=1.2+R()*1;part(g,'leaf',lm(.18,.42,.16),.1,1,.5,Math.cos(a)*q,.05,Math.sin(a)*q,-.9+R()*.4,a,0);}
   springIx={label:()=>'Spring',verb:'',use(k){if(k==='bowl'){takeFrom('bowl',1);give('water',1);SFX.pour();note('water');handAnim=1;return true;}if(k==='digstick')return tryRecipe(k,'@seep');return false;}};

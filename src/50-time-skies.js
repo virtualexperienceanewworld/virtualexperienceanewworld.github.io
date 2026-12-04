@@ -71,8 +71,10 @@ const skyTex=new Map();
 function skyTexture(sk){
   let e=skyTex.get(sk.name);
   if(!e){e={tex:null};skyTex.set(sk.name,e);
-    fetch('assets/sky/'+sk.name+'.jpg').then(r=>r.blob())
-      .then(b=>createImageBitmap(b,{imageOrientation:'flipY',...(skyLowRes?{resizeWidth:4096,resizeHeight:1024,resizeQuality:'high'}:{})}))
+    // AVIF (a third of the JPEG's size); the JPEG for a browser that cannot decode it
+    const bmpOf=ext=>fetch('assets/sky/'+sk.name+'.'+ext).then(r=>{if(!r.ok)throw new Error(ext+' '+r.status);return r.blob();})
+      .then(b=>createImageBitmap(b,{imageOrientation:'flipY',...(skyLowRes?{resizeWidth:4096,resizeHeight:1024,resizeQuality:'high'}:{})}));
+    bmpOf('avif').catch(()=>bmpOf('jpg'))
       .then(bmp=>{if(skyTex.get(sk.name)!==e){bmp.close&&bmp.close();return;}
         const t=new THREE.Texture(bmp);t.flipY=false;t.colorSpace=THREE.SRGBColorSpace;t.wrapS=THREE.RepeatWrapping;t.wrapT=THREE.ClampToEdgeWrapping;
         t.anisotropy=8;t.generateMipmaps=true;t.minFilter=THREE.LinearMipmapLinearFilter;t.needsUpdate=true;e.tex=t;applyTime(true);})

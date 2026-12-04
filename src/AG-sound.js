@@ -6,7 +6,9 @@
 const REC=(()=>{
   const FILES=['surf','falls','river','rain','birds','night','wind','cave'],L={};let started=false,ready=false,t=0;
   async function start(){started=true;const c=AU.ctx;
-    await Promise.all(FILES.map(async k=>{try{const r=await fetch('assets/audio/'+k+'.ogg');if(!r.ok)return;const buf=await c.decodeAudioData(await r.arrayBuffer());
+    // Opus in WebM at 64 kbit/s (about 60% of the Ogg Vorbis); the Ogg for a browser that cannot decode it
+    const get=async(k,ext)=>{const r=await fetch('assets/audio/'+k+'.'+ext);if(!r.ok)throw new Error(ext+' '+r.status);return c.decodeAudioData(await r.arrayBuffer());}
+    await Promise.all(FILES.map(async k=>{try{const buf=await get(k,'webm').catch(()=>get(k,'ogg'));
       const s=c.createBufferSource();s.buffer=buf;s.loop=true;const g=AU.G(0,k==='falls'?AU.fallP:AU.amb);s.connect(g);s.start(c.currentTime+.05,Math.random()*buf.duration);L[k]={s,g};}catch(e){console.warn('Sound',k,e);}}));
     ready=Object.keys(L).length>0;}
   const v=n=>AU[n]&&AU[n].gain?AU[n].gain.value:0;

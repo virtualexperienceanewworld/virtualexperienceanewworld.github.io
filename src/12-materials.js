@@ -23,10 +23,20 @@ const radioTex=canvasTex(256,128,(g,w,h)=>{g.fillStyle='#d9cfb8';g.fillRect(0,0,
   g.fillStyle='#3a342c';for(let x=170;x<240;x+=6)g.fillRect(x,52,1,6);g.beginPath();g.arc(184,86,11,0,7);g.arc(224,86,11,0,7);g.fill();});
 
 /* ───────────────────────── scanned materials ─────────────────────────
-   assets/tex/<name>_albedo.jpg: colour (sRGB). <name>_nr.jpg: normal X,Y and roughness (linear). From Poly Haven, CC0. */
+   assets/tex/<name>_albedo.avif|jpg: colour (sRGB). <name>_nr.avif|jpg: normal X,Y and roughness (linear). From Poly Haven, CC0. */
 const texLoader=new THREE.TextureLoader(),pbrCache={},gltfLoader=new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+/* Models are stored gzipped (name.glb.gz): GitHub Pages compresses text but not .glb, and the meshopt data inside a model packs
+   down a further 15-20%. Each file is fetched once (fern and boulder are asked for twice), unpacked with the browser's own
+   DecompressionStream and parsed for each request. A host that unpacks it on the way (Content-Encoding) hands over glTF directly. */
+{const raw={},load0=gltfLoader.loadAsync.bind(gltfLoader);
+  const bytes=url=>raw[url]||(raw[url]=fetch(url+'.gz').then(async r=>{if(!r.ok)throw new Error(url+'.gz: '+r.status);const b=await r.arrayBuffer(),h=new Uint8Array(b,0,2);
+    if(h[0]!==0x1f||h[1]!==0x8b)return b;return new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();}));
+  gltfLoader.loadAsync=(url,onProgress)=>/\.glb$/.test(url)?bytes(url).then(buf=>gltfLoader.parseAsync(buf.slice(0),url.replace(/[^/]*$/,'')),e=>{delete raw[url];throw e;}):load0(url,onProgress);}
+// AVIF first (10-25% smaller than the JPEG, 4:4:4 so the normal and roughness channels keep full resolution), the JPEG for a
+// browser that cannot decode it
+const texAvif=url=>{const t=texLoader.load(url+'.avif',undefined,undefined,()=>texLoader.load(url+'.jpg',x=>{t.image=x.image;t.needsUpdate=true;}));return t;};
 function pbrTex(name){
-  if(!pbrCache[name]){const a=texLoader.load('assets/tex/'+name+'_albedo.jpg'),n=texLoader.load('assets/tex/'+name+'_nr.jpg');
+  if(!pbrCache[name]){const a=texAvif('assets/tex/'+name+'_albedo'),n=texAvif('assets/tex/'+name+'_nr');
     a.colorSpace=THREE.SRGBColorSpace;for(const t of [a,n]){t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=8;}pbrCache[name]={a,n};}
   return pbrCache[name];
 }
