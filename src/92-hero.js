@@ -39,9 +39,19 @@ function retargetHero(src,tgt,clips){
   let b=new THREE.Box3().setFromObject(tgt);wrap.scale.setScalar((sBox.max.y-sBox.min.y)/(b.max.y-b.min.y));wrap.updateMatrixWorld(true);
   b=new THREE.Box3().setFromObject(tgt);wrap.position.y=sBox.min.y-b.min.y;wrap.updateMatrixWorld(true);       // the same height, feet on the same ground
   {const ps=wp(src.getObjectByName('pelvis')),pt=wp(tgt.getObjectByName('pelvis_01'));wrap.position.x+=ps.x-pt.x;wrap.position.z+=ps.z-pt.z;wrap.updateMatrixWorld(true);}  // the pelvis over the point he turns about, as the base character's is (the scan's sat 9 cm aside and 15 cm ahead)
+  /* The scanned person stood naturally; the scan is only tilted as a whole. So the trunk, collarbones, neck and head keep their
+     own shape and are turned together by the one tilt that stands the trunk up like the base's (pelvis to neck). Aiming each
+     of these bones like the base's instead sank the shoulders, leaned the trunk back and pushed the head forward, because the
+     scan's bones sit differently (a neck bone twice as long, collarbones that start lower). Arms and legs are still aimed. */
+  const TRUNK=new Set(['spine_01','spine_02','spine_03','neck_01','Head','clavicle_l','clavicle_r']);
+  const G=new Q().setFromUnitVectors(wp(tgt.getObjectByName('neck_011')).sub(wp(tgt.getObjectByName('pelvis_01'))).normalize(),
+                                     wp(src.getObjectByName('neck_01')).sub(wp(src.getObjectByName('pelvis'))).normalize());
+  G.premultiply(new Q().setFromAxisAngle(new V(1,0,0),-.07));   // then back a little: the scan's neck bone sits low, so its pelvis-to-neck line leans further forward than the trunk does
+  const HEADUP=.31;
   const P=[];for(const [sn,tn] of Object.entries(RIG_MAP)){const so=src.getObjectByName(sn),to=tgt.getObjectByName(tn);if(!so||!to)continue;
     const p={s:so,t:to,sRi:wq(so).invert(),A:new Q()},aim=RIG_AIM[sn];
     if(aim){const sa=src.getObjectByName(aim[0]),ta=tgt.getObjectByName(aim[1]);if(sa&&ta)p.A.setFromUnitVectors(wp(ta).sub(wp(to)).normalize(),wp(sa).sub(wp(so)).normalize());}
+    if(TRUNK.has(sn)){p.A.copy(G);const up=sn==='Head'?HEADUP:sn==='neck_01'?HEADUP*.4:0;if(up)p.A.premultiply(new Q().setFromAxisAngle(new V(1,0,0),-up));}   // eyes level: the scan's head is tipped chin-down on its neck
     p.AT=p.A.clone().multiply(wq(to));p.rest=to.quaternion.clone();P.push(p);}
   if(P.length<16)throw new Error('skeletons do not match');
   const pS=src.getObjectByName('pelvis'),pT=tgt.getObjectByName('pelvis_01'),sP0=wp(pS),tP0=wp(pT),restPos=pT.position.clone();
