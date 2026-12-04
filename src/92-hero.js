@@ -47,11 +47,11 @@ function retargetHero(src,tgt,clips){
   const G=new Q().setFromUnitVectors(wp(tgt.getObjectByName('neck_011')).sub(wp(tgt.getObjectByName('pelvis_01'))).normalize(),
                                      wp(src.getObjectByName('neck_01')).sub(wp(src.getObjectByName('pelvis'))).normalize());
   G.premultiply(new Q().setFromAxisAngle(new V(1,0,0),-.07));   // then back a little: the scan's neck bone sits low, so its pelvis-to-neck line leans further forward than the trunk does
-  const HEADUP=.31;
+  const HEADUP=.31,CLAV_ROLL=.16;   // the scan was taken with the left arm raised, which left its left shoulder low: level the two
   const P=[];for(const [sn,tn] of Object.entries(RIG_MAP)){const so=src.getObjectByName(sn),to=tgt.getObjectByName(tn);if(!so||!to)continue;
     const p={s:so,t:to,sRi:wq(so).invert(),A:new Q()},aim=RIG_AIM[sn];
     if(aim){const sa=src.getObjectByName(aim[0]),ta=tgt.getObjectByName(aim[1]);if(sa&&ta)p.A.setFromUnitVectors(wp(ta).sub(wp(to)).normalize(),wp(sa).sub(wp(so)).normalize());}
-    if(TRUNK.has(sn)){p.A.copy(G);const up=sn==='Head'?HEADUP:sn==='neck_01'?HEADUP*.4:0;if(up)p.A.premultiply(new Q().setFromAxisAngle(new V(1,0,0),-up));}   // eyes level: the scan's head is tipped chin-down on its neck
+    if(TRUNK.has(sn)){p.A.copy(G);if(sn==='clavicle_l'||sn==='clavicle_r')p.A.multiply(new Q().setFromAxisAngle(new V(0,0,1),CLAV_ROLL));const up=sn==='Head'?HEADUP:sn==='neck_01'?HEADUP*.4:0;if(up)p.A.premultiply(new Q().setFromAxisAngle(new V(1,0,0),-up));}   // eyes level: the scan's head is tipped chin-down on its neck
     p.AT=p.A.clone().multiply(wq(to));p.rest=to.quaternion.clone();P.push(p);}
   if(P.length<16)throw new Error('skeletons do not match');
   const pS=src.getObjectByName('pelvis'),pT=tgt.getObjectByName('pelvis_01'),sP0=wp(pS),tP0=wp(pT),restPos=pT.position.clone();
@@ -75,7 +75,7 @@ Promise.all([gltfLoader.loadAsync('assets/models/islander.glb'),gltfLoader.loadA
   if(!model)model=c.scene;
   model.traverse(o=>{if(o.isMesh){o.castShadow=o.receiveShadow=true;o.frustumCulled=false;
     if(!hero.scan&&/hair/i.test(o.material.name))o.material.color.setRGB(.055,.035,.022);
-    if(hero.scan&&o.material){o.material.side=THREE.FrontSide;o.material.roughness=.85;}}}); // eyebrows share the greyscale hair material
+    if(hero.scan&&o.material){o.material.side=THREE.FrontSide;o.material.roughness=1;}}}); // eyebrows share the greyscale hair material; on the scan the roughness map sets it (skin and hair smoother, cotton and khaki rougher)
   {const turn=new THREE.Group();turn.add(model);turn.rotation.y=Math.PI;model=turn;}  // the model faces +Z; the game's "forward" is -Z (turned in a parent, so it turns about the pelvis, not the scan's own origin)
   hero.root.add(model);hero.mixer=new THREE.AnimationMixer(model);
   for(const clip of clips){const a=hero.mixer.clipAction(clip);if(/Start|Land|Enter|Exit|Interact|PickUp|Roll|Hit_|Death|Chest_Open|ClimbUp|Consume|Farm_|OverhandThrow|LayToIdle|Yes/.test(clip.name)){a.setLoop(THREE.LoopOnce,1);a.clampWhenFinished=true;}hero.acts[clip.name]=a;}
@@ -277,10 +277,15 @@ function heroIK(dt,swim){
   // (knees 15-27°), so the pelvis rises about 2 cm and the IK straightens the legs to the ground (to about 5-12°)
   IK.stand=lerp(IK.stand||0,.021*(hero.cur==='LOCO'?(hero.idleW||0):hero.cur==='Idle_Loop'?1:0)*IK.w,1-Math.exp(-dt*6));
   hero.root.position.y=base+IK.drop+IK.stand;hero.root.updateMatrixWorld(true);
+  // stood at ease, feet about hip-width apart (ankles ~21 cm), not the library idle's wide athletic stance (~31 cm)
+  const sw=(hero.cur==='LOCO'?(hero.idleW||0):hero.cur==='Idle_Loop'?1:0)*IK.w;let nar=0,nx=0,nz=0;
+  if(sw>.01&&IK.legs.length===2){nx=Math.cos(hero.bodyYaw);nz=-Math.sin(hero.bodyYaw);const a0=IK.legs[0].c.getWorldPosition(_ik.a),a1=IK.legs[1].c.getWorldPosition(_ik.b);
+    const d=(a0.x-a1.x)*nx+(a0.z-a1.z)*nz;nar=Math.sign(d)*Math.max(0,Math.abs(d)-.21)*.5*sw;}
   IK.legs.forEach((l,i)=>{const H=l.a.getWorldPosition(_ik.a),K=l.b.getWorldPosition(_ik.b),A=l.c.getWorldPosition(_ik.c);
     const footQ=l.c.getWorldQuaternion(new THREE.Quaternion());
     const lift=Math.max(0,A.y-(base+IK.drop+IK.stand)-IK.footH),T=_ik.t.set(A.x,l.g+IK.footH+lift,A.z);                 // keep the stride's own lift above the local ground
     T.y=lerp(A.y,T.y,IK.w);
+    if(nar){const k=i===0?-nar:nar;T.x+=nx*k;T.z+=nz*k;}                                                   // the foot's target, drawn toward the midline
     const l1=H.distanceTo(K),l2=K.distanceTo(A),dT=clamp(H.distanceTo(T),Math.abs(l1-l2)+1e-3,(l1+l2)*.999);
     const u=_ik.u.subVectors(H,K),v=_ik.v.subVectors(A,K),cur=u.angleTo(v),des=Math.acos(clamp((l1*l1+l2*l2-dT*dT)/(2*l1*l2),-1,1));
     const ax=_ik.ax.crossVectors(u,v);if(ax.lengthSq()<1e-8)ax.set(1,0,0).applyQuaternion(hero.root.quaternion);ax.normalize();
@@ -291,8 +296,21 @@ function heroIK(dt,swim){
   // stood still, the chest turns toward where you look (up to about 45°)
   let d=player.yaw-hero.bodyYaw;d=Math.atan2(Math.sin(d),Math.cos(d));const look=player.mode==='walk'&&thirdView()&&(hero.spd||0)<.15?clamp(d,-.8,.8):0;
   IK.look=lerp(IK.look,look,1-Math.exp(-dt*4));if(Math.abs(IK.look)>.01)for(const b of IK.spine)boneTurnWorld(b,_ik.q.setFromAxisAngle(_ik.up,IK.look/IK.spine.length));
-  heroPosture(dt,swim);heroMotion(dt,swim);
+  heroArmsEase(dt,swim);heroPosture(dt,swim);heroMotion(dt,swim);
 }
+/* standing at ease, arms hang nearly straight (elbows ~10-20°, hands by the thighs); the library's idle holds them bent
+   about 30-45°, the ready stance of an athlete. Eased toward 18° while standing with nothing in hand. */
+const _ae={u:new THREE.Vector3(),v:new THREE.Vector3(),ax:new THREE.Vector3(),q:new THREE.Quaternion()};
+function heroArmsEase(dt,swim){
+  if(!IK.arms){const m=hero.root,n=hero.scan?[['left_shoulder_014','left_elbow_015','left_wrist_016'],['right_shoulder_018','right_elbow_019','right_wrist_020']]:[['upperarm_l','lowerarm_l','hand_l'],['upperarm_r','lowerarm_r','hand_r']];
+    IK.arms=n.map(x=>x.map(y=>m.getObjectByName(y))).filter(a=>a.every(Boolean));}
+  const still=(hero.cur==='LOCO'?(hero.idleW||0):hero.cur==='Idle_Loop'?1:0)*(player.mode==='walk'&&!player.air&&!swim&&!player.uw?1:0);
+  const busy=Math.max(hero.reach&&hero.reach.t<hero.reach.dur?1:0,held&&held.kind!=='uke'?1:0,MOT.carry||0,hero.shotT>0?1:0);
+  IK.ease=lerp(IK.ease||0,still*(1-busy),1-Math.exp(-dt*4));if(IK.ease<.01)return;
+  for(const [S,E,W] of IK.arms){const e=E.getWorldPosition(_ar.b),u=_ae.u.subVectors(S.getWorldPosition(_ar.a),e),v=_ae.v.subVectors(W.getWorldPosition(_ar.c),e);
+    const flex=Math.PI-u.angleTo(v),want=.31;if(flex<=want)continue;
+    const ax=_ae.ax.crossVectors(u,v);if(ax.lengthSq()<1e-8)continue;ax.normalize();
+    boneTurnWorld(E,_ae.q.setFromAxisAngle(ax,(flex-want)*.8*IK.ease));}}
 // posture: lean into a climb and sit back going down; shift the weight now and then while standing; carry what you hold, and
 // put the hand on what you reach for
 const _ar={a:new THREE.Vector3(),b:new THREE.Vector3(),c:new THREE.Vector3(),t:new THREE.Vector3(),u:new THREE.Vector3(),v:new THREE.Vector3(),ax:new THREE.Vector3(),q:new THREE.Quaternion()};

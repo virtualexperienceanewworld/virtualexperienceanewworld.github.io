@@ -6,7 +6,8 @@ boulder.glb
 
 islander_scan.glb  (Creative Commons Attribution 4.0, https://creativecommons.org/licenses/by/4.0/)
   "Human 3D model scanned with iPhone X" by in3D_io  https://sketchfab.com/3d-models/human-3d-model-scanned-with-iphone-x-73e467dfc8a04914bb314a9410077858
-  Changes: its own animation removed, WebP texture, meshopt geometry. The game retargets the Quaternius animations
+  Changes: its own animation removed, WebP texture, meshopt geometry; texture retouched (collar smear, blurred crown,
+  hand tone) and a roughness map added (derived from the texture). The game retargets the Quaternius animations
   below onto its 27-bone skeleton at load time.
 
 islander.glb, islander_moves.glb
