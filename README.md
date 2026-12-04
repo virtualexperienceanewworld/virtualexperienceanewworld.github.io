@@ -2,7 +2,7 @@
 
 *An evening on a small island.*
 
-**Play it:** https://william2001-business2026.github.io/1/ (a desktop or laptop browser with a keyboard and mouse; Chrome or Edge recommended)
+**Play it:** https://virtualexperienceanewworld.github.io/ (a desktop or laptop browser with a keyboard and mouse; Chrome or Edge recommended)
 
 Hale Moku is a 3D island you explore in the browser, in third person (or first person, if you prefer). You can walk the beach, jump, pick things up, build with them, sit or lie down, play the ukulele and take photos. The skies, ground materials, boulders, most trees and the character are real-world scans, and the animals are rigged models; the rest, every sound included, is generated in code when the page loads.
 
